@@ -174,7 +174,7 @@ function ouvrir(main,id){
     Object.entries(c.manos||{}).forEach(([m,n])=>{const t=P.manos[m];if(!t)return;
       t.textContent=c.type==="hydro"?`${Math.round(hydro.mano||0)} bar`:(cls[n]==="P"?"6 bar":"0 bar");});
     if(P.moteurC)P.moteurC.classList.toggle("on",st.pompe);
-    if(P.limFleche&&c.type==="hydro"){const ouvre=st.pompe&&(hydro.mano||0)>=st.reglages.tarage;P.limFleche.setAttribute("transform",ouvre?"translate(-5 0)":"");P.limFleche.classList.toggle("ouvert",ouvre);}
+    if(P.limFleche&&c.type==="hydro"){const ouvre=st.pompe&&(hydro.mano||0)>=st.reglages.tarage;P.limFleche.setAttribute("transform",ouvre?"translate(5 0)":"");P.limFleche.classList.toggle("ouvert",ouvre);}
     // état
     const v=(c.verins||[])[0],t=st.t[v.id],e=main.querySelector("#etat");
     const mv=Math.abs(st.vit||0)>1e-6;

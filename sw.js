@@ -1,6 +1,6 @@
 /* Fluide TIIN — fonctionnement hors connexion.
    Changer CACHE à chaque publication (tools/version.py le fait automatiquement). */
-const CACHE='fluide-tiin-31d47c1e5e';
+const CACHE='fluide-tiin-861c61d01e';
 const ASSETS=['./','./index.html','./style.css','./icon.svg','./assets/logo-bac-pro-tiin.svg','./icons/apple-touch-icon.png','./manifest.webmanifest',
  './assets/fonts/lexend.css','./assets/fonts/lexend-0.ttf','./assets/fonts/lexend-1.ttf','./assets/fonts/lexend-2.ttf','./assets/fonts/lexend-3.ttf',
  './assets/logo-tocqueville.png','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png',

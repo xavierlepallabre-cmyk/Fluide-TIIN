@@ -61,7 +61,9 @@ class Planche{
     if(d.ressortG)this.ressortB(boite,xg,ym+11,-1);
     // repères des orifices (fixes, au niveau de la case de référence)
     Object.entries(d.ports).forEach(([k,p])=>{const q=[d.x+p.f*s,p.cote==="h"?y:y+s];
-      if(p.cote==="h")this.texte(q[0]+4,y-7,k,"fl-t mini");else this.texte(q[0]-4,y+s+9,k,"fl-t mini","end");
+      const serre=!p.echap&&Object.values(d.ports).some(o=>o.echap&&o.f<p.f); // orifice 1 entre deux échappements : repère plus bas
+      if(p.cote==="h")this.texte(q[0]+4,y-7,k,"fl-t mini");else if(p.echap)this.texte(q[0]+(p.f>.5?9:-9),y+s+9,k,"fl-t mini",p.f>.5?"start":"end");
+      else this.texte(q[0]-4,y+s+(serre?18:9),k,"fl-t mini","end");
       if(p.echap)this.echappement(q[0],q[1]);});
     if(d.lab)this.texte(d.labX??(X0-34),d.labY??(y-12),d.lab,"fl-t gras",d.labA||"end");
     if(d.cmdG)this.texte(X0-8,ym-14,d.cmdG,"fl-t mini","end");
@@ -111,7 +113,7 @@ class Planche{
     el("line",{x1:x-9,y1:y+32,x2:x+7,y2:y+10,class:"fl-s"},g);el("polygon",{points:pts([[x+9,y+7],[x+2,y+11],[x+6,y+15]]),class:"fl-plein"},g);
     // branche du clapet anti-retour : passage libre vers la chambre (vers le haut)
     el("polyline",{points:pts([[x,y+5],[x+13,y+5],[x+13,y+39],[x,y+39]]),class:"fl-s"},g);
-    el("polyline",{points:pts([[x+7,y+16],[x+13,y+24],[x+19,y+16]]),class:"fl-s"},g);
+    el("polyline",{points:pts([[x+6,y+18.7],[x+13,y+25.7],[x+20,y+18.7]]),class:"fl-s"},g);
     el("circle",{cx:x+13,cy:y+20,r:4,class:"fl-s fond"},g);
     this.ligne(r.haut,[[x,y],[x,y+5]]);this.ligne(r.bas,[[x,y+39],[x,y+h]]);
     this.ligne(r.haut,[[x,y+5],[x,y+12]]);this.ligne(r.bas,[[x,y+32],[x,y+39]]);
@@ -122,9 +124,9 @@ class Planche{
   clapetPilote(c){
     const {x,y}=c,g=this.gS;
     el("rect",{x:x-16,y,width:32,height:40,rx:3,class:"fl-cadre"},g);
-    el("polyline",{points:pts([[x-7,y+14],[x,y+23],[x+7,y+14]]),class:"fl-s"},g);
+    el("polyline",{points:pts([[x-10,y+15],[x,y+25],[x+10,y+15]]),class:"fl-s"},g);
     el("circle",{cx:x,cy:y+18,r:4.5,class:"fl-s fond"},g);
-    this.ligne(c.haut,[[x,y],[x,y+13]]);this.ligne(c.bas,[[x,y+23],[x,y+40]]);
+    this.ligne(c.haut,[[x,y],[x,y+13]]);this.ligne(c.bas,[[x,y+25],[x,y+40]]);
     if(c.lab)this.texte(x-22,y+20,c.lab,"fl-t petit","end");
   }
   /* ---------- hydraulique : pompe, moteur, réservoir, limiteur ---------- */
@@ -136,8 +138,9 @@ class Planche{
     const {x,y}=l,g=this.gS;
     el("rect",{x:x-14,y,width:28,height:30,class:"fl-s fond"},g);
     this.limFleche=el("g",{},g);
-    el("line",{x1:x+5,y1:y+26,x2:x+5,y2:y+6,class:"fl-s"},this.limFleche);el("polygon",{points:pts([[x+5,y+4],[x+1,y+11],[x+9,y+11]]),class:"fl-plein"},this.limFleche);
-    this.ressort(x+14,y+15,1,16);el("line",{x1:x+20,y1:y+24,x2:x+32,y2:y+6,class:"fl-s"},g);
+    // passage de l'entrée (haut) vers le réservoir (bas), décalé côté pilotage au repos
+    el("line",{x1:x-5,y1:y+4,x2:x-5,y2:y+22,class:"fl-s","data-sens":"reservoir"},this.limFleche);el("polygon",{points:pts([[x-5,y+27],[x-9,y+20],[x-1,y+20]]),class:"fl-plein"},this.limFleche);
+    this.ressort(x+14,y+15,1,16);el("line",{x1:x+20,y1:y+24,x2:x+31,y2:y+7.5,class:"fl-s"},g);el("polygon",{points:pts([[x+33,y+4.5],[x+26,y+8.6],[x+31.6,y+12.4]]),class:"fl-plein"},g);
     el("polyline",{points:pts([[x-14,y+15],[x-26,y+15],[x-26,y-10],[x,y-10]]),class:"fl-pilote-fixe",fill:"none"},g); // pilotage par la pression d'entrée
     if(l.lab)this.texte(x+38,y+15,l.lab,"fl-t petit");
   }

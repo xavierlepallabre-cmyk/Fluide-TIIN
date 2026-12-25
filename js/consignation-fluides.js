@@ -38,7 +38,7 @@ function scene(main,mode){
     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("role","img");svg.setAttribute("aria-label","Circuit hydraulique de la presse");
     zone.appendChild(svg);P=new Fl.Planche(svg,560,565);const el=Fl.el,pts=Fl.pts;
     // vérin vertical et outil
-    P.verin({id:"1A",vertical:true,x:200,y:250,w:140,h:40,course:5,charge:"outil",travel:0.6,lab:"1A",labX:112,labY:240});
+    P.verin({id:"1A",vertical:true,x:200,y:250,w:140,h:40,course:5,charge:"outil",travel:0.6,lab:"1A1",labX:112,labY:240});
     P.texte(112,258,"presse","fl-t petit");
     // béquille de sécurité (dessinée quand elle est posée)
     P.beq=el("g",{class:"beq"},P.gS);
@@ -54,7 +54,7 @@ function scene(main,mode){
     P.clapetPilote({x:250,y:300,haut:"cA",bas:"nA",lab:""});P.texte(270,304,"1V2","fl-t petit");
     P.ligne("nA",[[250,340],[250,370]]);
     P.ligne("nB",[[200,160],[310,160],[310,355],[268.4,355],[268.4,370]]);
-    P.ligne("nB",[[310,320],[266,320]],true);P.point("nB",310,320);
+    P.ligne("nB",[[310,325],[260,325],[254,321]],true);P.point("nB",310,325);
     // distributeur 4/3 centre fermé à levier
     P.distributeur({id:"1V1",x:236.2,y:370,s:46,cases:3,ref:1,
       ports:{"A":{cote:"h",f:.3,net:"nA"},"B":{cote:"h",f:.7,net:"nB"},"P":{cote:"b",f:.3,net:"p"},"T":{cote:"b",f:.7,net:"t"}},
@@ -71,7 +71,7 @@ function scene(main,mode){
     // accumulateur, purge VD, manomètre M1
     P.ligne("p",[[400,450],[400,430]]);P.point("p",400,450);
     el("rect",{x:388,y:378,width:24,height:52,rx:12,class:"fl-s fond"},P.gS);el("line",{x1:388,y1:400,x2:412,y2:400,class:"fl-s"},P.gS);
-    el("polygon",{points:pts([[400,384],[395,393],[405,393]]),class:"fl-s"},P.gS);
+    el("polygon",{points:pts([[400,398],[394,388],[406,388]]),class:"fl-s"},P.gS);
     P.accu=el("rect",{x:390,y:401,width:20,height:27,rx:6,class:"fl-chambre"},P.gS);
     P.texte(418,392,"accumulateur","fl-t petit");
     P.ligne("p",[[440,450],[440,466]]);P.point("p",440,450);vanne(P,"VD",440,466,true);P.ligne("tVD",[[440,490],[440,520]]);P.reservoir(440,528);P.texte(462,470,"VD","fl-t gras");
@@ -254,7 +254,7 @@ function scene(main,mode){
     vt(P.V0,st.v0);vt(P.VD,st.vd);vt(P.VP,st.vp);
     P.cad.V0.style.display=st.v0Cad?"":"none";P.cad.VD.style.display=st.vdCad?"":"none";P.cad.VP.style.display=st.vpCad?"":"none";
     P.beq.style.display=st.beq?"":"none";P.beqT.style.display=st.beq?"":"none";
-    if(P.limFleche){const o=st.pompe&&!st.v0;P.limFleche.setAttribute("transform",o?"translate(-5 0)":"");P.limFleche.classList.toggle("ouvert",o);}
+    if(P.limFleche){const o=st.pompe&&!st.v0;P.limFleche.setAttribute("transform",o?"translate(5 0)":"");P.limFleche.classList.toggle("ouvert",o);}
     // état
     const e=main.querySelector("#etat"),energie=p>0.5||st.pA>0||st.pompe;
     e.dataset.s=st.incidents.length?"defaut":energie?"defaut":"marche";

@@ -38,6 +38,17 @@ async def main():
         pg.on("pageerror", lambda e: erreurs.append(str(e)))
         pg.on("console", lambda m: erreurs.append(m.text) if m.type == "error" else None)
 
+        print("Symboles : clapets et vannes")
+        await pg.goto(BASE + "#/symboles/fluides"); await pg.wait_for_timeout(500)
+        # la bille est du côté du passage libre, au fond du V et sans le traverser
+        mal = await pg.evaluate("""()=>{const V={d:[1,0],g:[-1,0],h:[0,-1],b:[0,1]},r=[];let n=0;
+          document.querySelectorAll('[data-siege]').forEach(s=>{n++;const c=s.nextElementSibling,u=V[s.dataset.siege],p=s.getAttribute('points').split(' ').map(q=>q.split(',').map(Number));
+            const B=[+c.getAttribute('cx'),+c.getAttribute('cy')],k=(B[0]-p[1][0])*u[0]+(B[1]-p[1][1])*u[1],R=+c.getAttribute('r');
+            if(!(k>=R*1.35&&k<=R*1.5))r.push(s.dataset.siege);});return [n,r.length];}""")
+        verifie(mal[0] >= 13 and mal[1] == 0, f"clapets : {mal[0]} billes au fond de leur siège")
+        res = await pg.evaluate("""()=>[30,112,113].map(n=>{const s=window.ElecSymbolesFluides.SYM.find(x=>x.n===n);return s.d.toString()}).some(t=>t.includes('"ressort"'))""")
+        verifie(not res, "vannes de consignation et de purge : crans, pas de ressort de rappel")
+
         print("Fluidique")
         async def maintenir(sel, ms):
             b = pg.locator(sel).first
@@ -67,11 +78,16 @@ async def main():
         await pg.mouse.up(); await pg.wait_for_timeout(400)
         verifie("maintenue" in await etat(pg) and "piégée" in (await pg.inner_text("#expl")), "hydraulique : clapet piloté, charge maintenue, pression piégée")
         await capture(pg, "fluidique-hydraulique")
+        # le limiteur laisse passer l'huile de la pompe (haut) vers le réservoir (bas), et s'ouvre côté ressort
+        f = pg.locator("[data-sens=reservoir]")
+        verifie(float(await f.get_attribute("y2")) > float(await f.get_attribute("y1")), "limiteur : la flèche va vers le réservoir")
         await pg.click("#o_clapet"); await pg.wait_for_timeout(600)
         verifie("descente" in await etat(pg), "hydraulique : sans clapet piloté, la charge dérive")
         await pg.click("#o_clapet"); await pg.fill("#r_tarage", "30"); await pg.dispatch_event("#r_tarage", "input")
         await maintenir(".bp >> text=Monter", 600)
         verifie("ne bouge pas" in (await pg.inner_text("#expl")), "hydraulique : limiteur taré trop bas, le vérin ne bouge pas")
+        tr = await pg.locator("[data-sens=reservoir]").evaluate("e=>e.parentNode.getAttribute('transform')")
+        verifie(tr == "translate(5 0)", "limiteur ouvert : le tiroir se déplace vers le ressort")
         await pg.mouse.up()
 
         print("Symboles de fluidique")

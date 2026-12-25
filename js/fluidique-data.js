@@ -15,7 +15,7 @@ window.ELEC_FLUIDIQUE=[
  notions:["Vérin simple effet","Distributeur 3/2","Repérage ISO 5599"],
  vue:[520,420],
  dessin(P){
-   P.verin({id:"1A",simple:true,x:150,y:60,w:180,h:36,course:20,lab:"1A"});
+   P.verin({id:"1A",simple:true,x:150,y:60,w:180,h:36,course:20,lab:"1A1"});
    P.ligne("a",[[170,96],[170,140],[270,140],[270,200]]);
    P.distributeur({id:"1V1",x:250,y:200,s:40,cases:2,ref:1,
      ports:{"2":{cote:"h",f:.5,net:"a"},"1":{cote:"b",f:.3,net:"p"},"3":{cote:"b",f:.7,net:"atm3",echap:true}},
@@ -44,7 +44,7 @@ window.ELEC_FLUIDIQUE=[
  notions:["Vérin double effet","Distributeur 5/2","Réducteur de débit unidirectionnel","Réglage à l'échappement"],
  vue:[520,420],
  dessin(P){
-   P.verin({id:"1A",x:150,y:50,w:180,h:36,course:20,lab:"1A"});
+   P.verin({id:"1A",x:150,y:50,w:180,h:36,course:20,lab:"1A1"});
    P.ligne("ca",[[166,86],[166,110]]);P.ligne("cb",[[314,86],[314,110]]);
    P.reducteur({id:"R1",x:166,y:110,haut:"ca",bas:"n4",lab:"1V2"});
    P.reducteur({id:"R2",x:314,y:110,haut:"cb",bas:"n2",lab:"1V3"});
@@ -79,7 +79,7 @@ window.ELEC_FLUIDIQUE=[
  notions:["Distributeur bistable","Effet mémoire","Commande par impulsion"],
  vue:[520,420],
  dessin(P){
-   P.verin({id:"1A",x:150,y:60,w:180,h:36,course:20,lab:"1A"});
+   P.verin({id:"1A",x:150,y:60,w:180,h:36,course:20,lab:"1A1"});
    P.ligne("n4",[[166,96],[166,180],[232,180],[232,210]]);P.ligne("n2",[[314,96],[314,180],[256,180],[256,210]]);
    P.distributeur({id:"1V1",x:220,y:210,s:48,cases:2,ref:1,
      ports:{"4":{cote:"h",f:.25,net:"n4"},"2":{cote:"h",f:.75,net:"n2"},"5":{cote:"b",f:.2,net:"atm5",echap:true},"1":{cote:"b",f:.5,net:"p"},"3":{cote:"b",f:.8,net:"atm3",echap:true}},
@@ -108,12 +108,12 @@ window.ELEC_FLUIDIQUE=[
  notions:["Limiteur de pression","Distributeur 4/3 centre fermé","Clapet anti-retour piloté","Énergie résiduelle"],
  vue:[540,545],
  dessin(P){
-   P.verin({id:"1A",vertical:true,x:200,y:250,w:140,h:40,course:5,charge:"500 kg",travel:0.6,lab:"1A",labX:122,labY:220});
+   P.verin({id:"1A",vertical:true,x:200,y:250,w:140,h:40,course:5,charge:"500 kg",travel:0.6,lab:"1A1",labX:122,labY:220});
    P.ligne("cA",[[200,287],[240,287],[240,300]]);
    P.clapetPilote({x:240,y:300,haut:"cA",bas:"nA",lab:"1V2"});
    P.ligne("nA",[[240,340],[240,370]]);
    P.ligne("nB",[[200,160],[300,160],[300,355],[258.4,355],[258.4,370]]);
-   P.ligne("nB",[[300,320],[262,320]],true);P.point("nB",300,320);
+   P.ligne("nB",[[300,325],[250,325],[244,321]],true);P.point("nB",300,325);
    P.distributeur({id:"1V1",x:226.2,y:370,s:46,cases:3,ref:1,
      ports:{"A":{cote:"h",f:.3,net:"nA"},"B":{cote:"h",f:.7,net:"nB"},"P":{cote:"b",f:.3,net:"p"},"T":{cote:"b",f:.7,net:"t"}},
      chemins:{0:[["P","A"],["B","T"]],1:[],2:[["P","B"],["A","T"]]},bloques:{1:["A","B","P","T"]},

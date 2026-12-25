@@ -30,11 +30,18 @@ function ressortV(g,x,y,dir,len=18){const p=[[x,y]];for(let i=1;i<=6;i++)p.push(
 function losange(g,cx,cy,r){Pg(g,[[cx,cy-r],[cx+r,cy],[cx,cy+r],[cx-r,cy]],"sf fond");}
 function cadreMixte(g,x,y,w,h){R(g,x,y,w,h,"sf-cadre");}
 function cadenas(g,x,y){R(g,x-6,y,12,10,"sf fond",1.5);Pa(g,`M${x-3.5} ${y} v-4 a3.5 3.5 0 0 1 7 0 v4`);}
-/* clapet anti-retour : siège en V et bille ; sens de passage vers dir */
-function clapet(g,x,y,dir="h",ressortOn=false){
-  if(dir==="h"){C(g,x-3,y,5,"sf fond");L(g,[[x+4,y-8],[x-1,y],[x+4,y+8]]);if(ressortOn)ressort(g,x-8,y,-1,12);}
-  else{C(g,x,y+3,5,"sf fond");L(g,[[x-8,y-4],[x,y+1],[x+8,y-4]]);if(ressortOn)ressortV(g,x,y+8,1,10);}
+/* clapet anti-retour : la bille (centre x,y) repose au fond du siège en V.
+   dir = sens de passage libre : "d" droite, "g" gauche, "h" haut, "b" bas ; le ressort pousse la bille sur son siège */
+function clapet(g,x,y,dir="d",ressortOn=false,r=5){
+  const u={d:[1,0],g:[-1,0],h:[0,-1],b:[0,1]}[dir],q=(a,b)=>[x+a*u[0]-b*u[1],y+a*u[1]+b*u[0]],k=r*1.42;
+  L(g,[q(9-k,9),q(-k,0),q(9-k,-9)]).setAttribute("data-siege",dir);
+  C(g,x,y,r,"sf fond").setAttribute("data-bille",dir);
+  if(ressortOn){if(u[0])ressort(g,x+r*u[0],y,u[0],16);else ressortV(g,x,y+r*u[1],u[1],14);}
 }
+/* robinet (vanne d'isolement manuelle) : triangles vides = ouvert, noirs = fermé */
+function robinet(g,x,y,vertical,ferme){const c=ferme?"sf-plein":"sf fond",s=10,k=7;
+  if(vertical){Pg(g,[[x-k,y-s],[x+k,y-s],[x,y]],c);Pg(g,[[x-k,y+s],[x+k,y+s],[x,y]],c);L(g,[[x,y],[x+13,y]]);L(g,[[x+13,y-5],[x+13,y+5]]);}
+  else{Pg(g,[[x-s,y-k],[x-s,y+k],[x,y]],c);Pg(g,[[x+s,y-k],[x+s,y+k],[x,y]],c);L(g,[[x,y],[x,y-13]]);L(g,[[x-5,y-13],[x+5,y-13]]);}}
 /* étrangleur (deux arcs) sur une conduite verticale */
 function etrangleur(g,x,y,h=22){Pa(g,`M${x-6} ${y} Q${x-1} ${y+h/2} ${x-6} ${y+h}M${x+6} ${y} Q${x+1} ${y+h/2} ${x+6} ${y+h}`);}
 
@@ -88,6 +95,7 @@ function commande(g,x,y,s,type){
       L(g,[[X(14),y-7],[X(14),y-14]]);L(g,[[X(10),y-14],[X(18),y-14]]);break;
     case "electroHyd":R(g,s>0?x:x-9,y-7,9,14,"sf fond");triangle(g,X(4.5),y,s>0?"g":"d",true,3.5);
       R(g,s>0?X(9):X(19),y-7,10,14,"sf fond");L(g,[[s>0?X(9):X(19),y+7],[s>0?X(19):X(9),y-7]]);break;
+    case "detente":L(g,[[x,y+2],[x,y-5],[X(5),y-5],[X(8),y-1],[X(11),y-5],[X(19),y-5],[X(22),y-1],[X(25),y-5],[X(30),y-5],[X(30),y+2],[x,y+2]]);L(g,[[X(8),y-1],[X(8),y-13]]);break;
     case "cran":R(g,s>0?x:x-18,y-14,18,6,"sf fond");L(g,[[X(4),y-14],[X(6),y-10],[X(8),y-14]]);L(g,[[X(10),y-14],[X(12),y-10],[X(14),y-14]]);L(g,[[x,y],[X(9),y]]);L(g,[[X(9),y-6],[X(9),y+6]]);break;
   }
 }
@@ -98,17 +106,16 @@ function pompe(g,cx,cy,{plein=true,variable=false,deux=false,moteur=false,arbre=
   rond(g,cx,cy);const r=15;
   const tri=(dir)=>{const s=dir==="h"?-1:1,inv=moteur;const y0=cy+s*r;
     if(!inv)Pg(g,[[cx,y0],[cx-6,y0-s*9],[cx+6,y0-s*9]],plein?"sf-plein":"sf fond");
-    else Pg(g,[[cx,y0-s*9],[cx-6,y0],[cx+6,y0]],plein?"sf-plein":"sf fond");};
+    else Pg(g,[[cx,y0-s*10.3],[cx-6,y0-s*1.3],[cx+6,y0-s*1.3]],plein?"sf-plein":"sf fond");};
   tri("h");if(deux)tri("b");
   if(variable)reglable(g,cx,cy,17);
   L(g,[[cx,cy-r],[cx,cy-r-12]]);if(!deux&&!moteur)L(g,[[cx,cy+r],[cx,cy+r+12]]);else L(g,[[cx,cy+r],[cx,cy+r+12]]);
   if(arbre){L(g,[[cx-r,cy-2],[cx-r-14,cy-2]]);L(g,[[cx-r,cy+2],[cx-r-14,cy+2]]);Pa(g,`M${cx-r-10} ${cy-8} a6 6 0 1 0 0 16`);tete(g,cx-r-10,cy+8,0,4);}
 }
 function moteurElec(g,cx,cy){rond(g,cx,cy,15);T(g,cx,cy+1,"M","sf-t gros");}
-function verin(g,x,y,{w=80,h=26,tige=1,ressortOn=false,ports=2,course=0.45,amort=false,aimant=false,tandem=false,traversante=false}={}){
+function verin(g,x,y,{w=80,h=26,tige=1,ressortOn=false,ports=2,course=0.45,amort=false,aimant=false,traversante=false}={}){
   R(g,x,y,w,h,"sf fond");
   const xp=x+6+course*(w-30);
-  if(tandem){L(g,[[x+w/2,y],[x+w/2,y+h]]);R(g,x+w/2-18,y+2,5,h-4,"sf-plein");}
   R(g,xp,y+2,5,h-4,aimant?"sf-aimant":"sf-plein");
   if(tige){L(g,[[xp+5,y+h/2-3],[x+w+22,y+h/2-3]]);L(g,[[xp+5,y+h/2+3],[x+w+22,y+h/2+3]]);L(g,[[x+w+22,y+h/2-3],[x+w+22,y+h/2+3]]);}
   if(traversante){L(g,[[xp,y+h/2-3],[x-18,y+h/2-3]]);L(g,[[xp,y+h/2+3],[x-18,y+h/2+3]]);L(g,[[x-18,y+h/2-3],[x-18,y+h/2+3]]);}
@@ -116,7 +123,7 @@ function verin(g,x,y,{w=80,h=26,tige=1,ressortOn=false,ports=2,course=0.45,amort
   const pa=x+10,pb=x+w-10;
   if(ports>=1)L(g,[[pa,y+h],[pa,y+h+12]]);
   if(ports>=2)L(g,[[pb,y+h],[pb,y+h+12]]);
-  if(amort){R(g,x+1,y+h/2-5,7,10,"sf fond");R(g,x+w-8,y+h/2-5,7,10,"sf fond");reglable(g,x+5,y-6,6);reglable(g,x+w-5,y-6,6);}
+  if(amort){R(g,xp-7,y+h/2-6,7,12,"sf fond");R(g,xp+5,y+h/2-6,7,12,"sf fond");fleche(g,xp-16,y+h+4,xp+20,y-7,6);}
   return {xp};
 }
 function manometre(g,cx,cy){rond(g,cx,cy,12);fleche(g,cx-7,cy+7,cx+7,cy-7,5);L(g,[[cx,cy+12],[cx,cy+24]]);}
@@ -156,10 +163,10 @@ const SYM=[
   Z(4,"jonction","Jonction et croisement","base","Commun","À gauche, deux conduites raccordées (point de jonction). À droite, deux conduites qui se croisent sans être raccordées.","0 0 150 80",g=>{L(g,[[10,40],[65,40]]);L(g,[[37,12],[37,40]]);C(g,37,40,3,"sf-plein");L(g,[[85,40],[140,40]]);L(g,[[112,12],[112,68]]);}),
   Z(5,"flexible","Conduite flexible","base","Commun","Arc entre deux raccords : flexible qui relie des éléments mobiles. À inspecter régulièrement (marquage, date, état).","0 0 140 60",g=>{L(g,[[10,40],[30,40]]);Pa(g,"M30 40 Q70 0 110 40");L(g,[[110,40],[130,40]]);C(g,30,40,2.5,"sf-plein");C(g,110,40,2.5,"sf-plein");}),
   Z(6,"raccordRapide","Raccord rapide (sans et avec clapet)","base","Commun","À gauche, raccord rapide accouplé sans clapet. À droite, avec clapets : chaque moitié se ferme seule quand on désaccouple, sans perte de fluide.","0 0 160 60",g=>{
-    L(g,[[8,30],[30,30]]);L(g,[[30,22],[30,38]]);L(g,[[36,22],[36,38]]);L(g,[[36,30],[60,30]]);L(g,[[26,22],[30,22]]);L(g,[[26,38],[30,38]]);L(g,[[36,22],[40,22]]);L(g,[[36,38],[40,38]]);
-    L(g,[[80,30],[100,30]]);L(g,[[110,22],[110,38]]);L(g,[[116,22],[116,38]]);L(g,[[126,30],[152,30]]);clapet(g,103,30,"h");Pg(g,[[123,30],[119,25],[119,35]],"sf fond");C(g,122,30,4,"sf fond");}),
+    R(g,22,20,36,20,"sf fond");L(g,[[6,30],[74,30]]);L(g,[[28,23],[36,30],[28,37]]);L(g,[[52,23],[44,30],[52,37]]);L(g,[[40,25],[40,35]]);
+    R(g,98,20,44,20,"sf fond");L(g,[[82,30],[158,30]]);clapet(g,107,30,"g",false,4);clapet(g,133,30,"d",false,4);L(g,[[120,25],[120,35]]);}),
   Z(7,"bouchon","Orifice obturé (bouchon)","base","Commun","Orifice fermé par un bouchon : il n'est pas utilisé dans ce montage.","0 0 140 60",g=>{L(g,[[20,30],[90,30]]);L(g,[[90,20],[90,40]]);}),
-  Z(8,"priseMesure","Prise de pression (point de mesure)","base","Commun","Point où l'on raccorde un manomètre de contrôle, souvent par un raccord rapide à clapet (Minimess).","0 0 140 70",g=>{L(g,[[15,45],[125,45]]);L(g,[[70,45],[70,25]]);C(g,70,18,7,"sf fond");L(g,[[65,13],[75,23]]);L(g,[[75,13],[65,23]]);}),
+  Z(8,"priseMesure","Prise de pression (point de mesure)","base","Commun","Point où l'on raccorde un manomètre de contrôle, souvent par un raccord rapide à clapet (Minimess).","0 0 140 70",g=>{L(g,[[15,52],[125,52]]);C(g,70,52,3,"sf-plein");L(g,[[70,52],[70,36]]);clapet(g,70,32,"b");L(g,[[70,25],[70,13]]);L(g,[[63,13],[77,13]]);}),
   Z(9,"echappement","Échappement direct","base","PNEU","Triangle vide : l'air est rejeté directement à l'atmosphère, sans raccord.","0 0 140 70",g=>{L(g,[[70,12],[70,40]]);triangle(g,70,50,"b",false,9);}),
   Z(10,"silencieux","Silencieux d'échappement","base","PNEU","Réduit le bruit de l'air rejeté à l'échappement. Encrassé, il freine l'échappement et ralentit le vérin.","0 0 140 80",g=>{L(g,[[70,10],[70,34]]);R(g,58,34,24,30,"sf fond");for(let i=0;i<4;i++)L(g,[[58,40+i*6],[82,46+i*6]]);}),
   Z(11,"sourcePneu","Source de pression pneumatique","base","PNEU","Cercle et triangle vide : arrivée d'air comprimé du réseau.","0 0 140 70",g=>{C(g,70,35,14,"sf fond");triangle(g,70,35,"h",false,8);L(g,[[84,35],[125,35]]);}),
@@ -169,25 +176,25 @@ const SYM=[
   /* ---- air ---- */
   Z(15,"compresseur","Compresseur à cylindrée fixe","air","PNEU","Transforme l'énergie mécanique en air comprimé. Triangle vide tourné vers l'extérieur : il refoule de l'air.","0 0 140 90",g=>{pompe(g,85,50,{plein:false});}),
   Z(16,"reservoirAir","Réservoir d'air (tampon)","air","PNEU","Stocke l'air comprimé, régule la pression et refroidit l'air ; les condensats s'y accumulent et se purgent par le bas.","0 0 160 70",g=>{L(g,[[10,35],[30,35]]);R(g,30,20,100,30,"sf fond",15);L(g,[[130,35],[150,35]]);}),
-  Z(17,"refroidisseur","Refroidisseur (après-refroidisseur)","air","Commun","Abaisse la température de l'air ou de l'huile. Flèches vers l'extérieur : la chaleur est évacuée.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[70,25],[70,65]]);triangle(g,70,18,"h",true,5);triangle(g,70,72,"b",true,5);}),
-  Z(18,"secheurFrigo","Sécheur frigorifique","air","PNEU","Refroidit l'air vers +3 °C pour condenser l'eau, purgée automatiquement. Dessin simplifié.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[52,45],[88,45]]);triangle(g,70,56,"b",true,5);L(g,[[70,65],[70,80]]);T(g,104,20,"*","sf-t gros");}),
-  Z(19,"secheurAds","Sécheur par adsorption","air","PNEU","Un dessiccant retient la vapeur d'eau : air très sec (point de rosée négatif). Dessin simplifié.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[52,45],[88,45]]);for(let i=0;i<3;i++)C(g,62+i*8,53,1.6,"sf-plein");}),
+  Z(17,"refroidisseur","Refroidisseur (après-refroidisseur)","air","Commun","Abaisse la température de l'air ou de l'huile. Flèches vers l'extérieur : la chaleur est évacuée.","0 0 140 90",g=>{losange(g,70,45,20);L(g,[[15,45],[125,45]]);fleche(g,70,45,70,25,7);fleche(g,70,45,70,65,7);}),
+  Z(18,"secheurFrigo","Sécheur frigorifique","air","PNEU","Refroidit l'air vers +3 °C pour condenser l'eau, évacuée par une purge (trait du bas). Le symbole du sécheur est général : il ne précise pas la technologie.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[57,38],[83,38]]);L(g,[[57,52],[83,52]]);L(g,[[70,65],[70,80]]);}),
+  Z(19,"secheurAds","Sécheur par adsorption","air","PNEU","Un dessiccant retient la vapeur d'eau : air très sec (point de rosée négatif). Le symbole du sécheur est général : il ne précise pas la technologie.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[57,38],[83,38]]);L(g,[[57,52],[83,52]]);}),
   Z(20,"filtre","Filtre simple","air","Commun","L'élément filtrant (tirets) retient les particules solides.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[70,25],[70,65]],"sf-pil");}),
-  Z(21,"filtrePurgeMan","Filtre avec purge manuelle","air","PNEU","Filtre et séparateur d'eau ; le technicien purge les condensats à la main.","0 0 140 100",g=>{L(g,[[15,40],[50,40]]);losange(g,70,40,20);L(g,[[90,40],[125,40]]);L(g,[[70,20],[70,52]],"sf-pil");L(g,[[58,52],[82,52]]);L(g,[[70,60],[70,74]]);commande(g,70,74,1,"manuel");triangle(g,70,82,"b",false,5);}),
-  Z(22,"filtrePurgeAuto","Filtre avec purge automatique","air","PNEU","Un flotteur ouvre la purge dès que les condensats atteignent un niveau.","0 0 140 100",g=>{L(g,[[15,40],[50,40]]);losange(g,70,40,20);L(g,[[90,40],[125,40]]);L(g,[[70,20],[70,52]],"sf-pil");L(g,[[58,52],[82,52]]);C(g,70,56,3,"sf fond");L(g,[[70,60],[70,76]]);triangle(g,70,82,"b",false,5);}),
-  Z(23,"purgeur","Purgeur de condensats automatique","air","PNEU","Placé au point bas du réseau ou sous le réservoir : évacue l'eau condensée sans intervention.","0 0 140 100",g=>{L(g,[[70,8],[70,20]]);losange(g,70,40,20);L(g,[[58,46],[82,46]]);C(g,70,52,3,"sf fond");L(g,[[70,60],[70,76]]);triangle(g,70,82,"b",false,5);}),
-  Z(24,"coalescent","Filtre coalescent / séparateur d'huile","air","PNEU","Retient les fines gouttelettes d'huile et d'eau (air de qualité instrument). Purge automatique.","0 0 140 100",g=>{L(g,[[15,40],[50,40]]);losange(g,70,40,20);L(g,[[90,40],[125,40]]);L(g,[[64,24],[64,54]],"sf-pil");L(g,[[76,24],[76,54]],"sf-pil");C(g,70,54,3,"sf fond");L(g,[[70,60],[70,76]]);triangle(g,70,82,"b",false,5);}),
+  Z(21,"filtrePurgeMan","Filtre avec purge manuelle","air","PNEU","Filtre et séparateur d'eau ; le technicien purge les condensats à la main.","0 0 140 100",g=>{L(g,[[15,40],[50,40]]);losange(g,70,40,20);L(g,[[90,40],[125,40]]);L(g,[[70,20],[70,48]],"sf-pil");L(g,[[58,48],[82,48]]);L(g,[[70,60],[70,74]]);commande(g,70,74,1,"manuel");triangle(g,70,82,"b",false,5);}),
+  Z(22,"filtrePurgeAuto","Filtre avec purge automatique","air","PNEU","Un flotteur ouvre la purge dès que les condensats atteignent un niveau.","0 0 140 100",g=>{L(g,[[15,40],[50,40]]);losange(g,70,40,20);L(g,[[90,40],[125,40]]);L(g,[[70,20],[70,48]],"sf-pil");L(g,[[58,48],[82,48]]);L(g,[[62,48],[70,56],[78,48]]);L(g,[[70,60],[70,76]]);triangle(g,70,82,"b",false,5);}),
+  Z(23,"purgeur","Purgeur de condensats automatique","air","PNEU","Placé au point bas du réseau ou sous le réservoir : évacue l'eau condensée sans intervention.","0 0 140 100",g=>{L(g,[[70,8],[70,20]]);losange(g,70,40,20);L(g,[[58,48],[82,48]]);L(g,[[62,48],[70,56],[78,48]]);L(g,[[70,60],[70,76]]);triangle(g,70,82,"b",false,5);}),
+  Z(24,"coalescent","Filtre coalescent / séparateur d'huile","air","PNEU","Retient les fines gouttelettes d'huile et d'eau (air de qualité instrument). Purge automatique.","0 0 140 100",g=>{L(g,[[15,40],[50,40]]);losange(g,70,40,20);L(g,[[90,40],[125,40]]);L(g,[[64,27],[64,48]],"sf-pil");L(g,[[76,27],[76,48]],"sf-pil");L(g,[[58,48],[82,48]]);L(g,[[62,48],[70,56],[78,48]]);L(g,[[70,60],[70,76]]);triangle(g,70,82,"b",false,5);}),
   Z(25,"regulSans","Mano-régulateur sans échappement","air","PNEU","Abaisse et stabilise la pression de sortie. Sans orifice d'échappement : la pression aval ne baisse pas si on desserre.","0 0 150 100",g=>{valvePression(g,58,40,{no:true,pilEntree:false});}),
   Z(26,"regulAvec","Mano-régulateur avec échappement","air","PNEU","Avec échappement (relieving) : si la pression aval dépasse le réglage, l'excédent part à l'échappement.","0 0 150 110",g=>{valvePression(g,58,34,{no:true,pilEntree:false,ech:true});}),
-  Z(27,"lubrificateur","Lubrificateur","air","PNEU","Ajoute un brouillard d'huile à l'air pour les appareils qui en ont besoin. Beaucoup de composants modernes fonctionnent sans.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[70,25],[70,65]]);Pg(g,[[70,52],[66,58],[74,58]],"sf-plein");}),
+  Z(27,"lubrificateur","Lubrificateur","air","PNEU","Ajoute un brouillard d'huile à l'air pour les appareils qui en ont besoin. Beaucoup de composants modernes fonctionnent sans.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[70,25],[70,36]]);}),
   Z(28,"frlDetail","Unité FRL : symbole détaillé","air","PNEU","Filtre, régulateur avec manomètre, lubrificateur : l'air est préparé à l'entrée de la machine.","0 0 230 110",g=>{
     cadreMixte(g,8,14,214,86);L(g,[[0,60],[20,60]]);losange(g,38,60,17);L(g,[[38,43],[38,77]],"sf-pil");L(g,[[55,60],[82,60]]);
     R(g,82,47,28,28,"sf fond");fleche(g,85,61,107,61,5);ressortV(g,96,47,-1,12);reglable(g,96,40,7);L(g,[[110,60],[150,60]]);L(g,[[128,60],[128,75],[96,75]],"sf-pil");
-    manometre(g,128,32);L(g,[[128,44],[128,60]]);losange(g,170,60,17);L(g,[[170,43],[170,77]]);Pg(g,[[170,64],[167,69],[173,69]],"sf-plein");L(g,[[187,60],[230,60]]);}),
-  Z(29,"frlSimple","Unité FRL : symbole simplifié","air","PNEU","Représentation compacte de l'ensemble filtre, régulateur, lubrificateur.","0 0 150 90",g=>{L(g,[[10,45],[45,45]]);R(g,45,20,60,50,"sf fond");L(g,[[105,45],[140,45]]);losange(g,62,45,10);L(g,[[62,35],[62,55]],"sf-pil");fleche(g,82,60,82,30,5);Pg(g,[[94,43],[91,48],[97,48]],"sf-plein");}),
-  Z(30,"vanne32","Vanne de sectionnement 3/2 cadenassable","air","PNEU","Coupe l'arrivée d'air ET met le circuit aval à l'échappement : c'est l'appareil de consignation pneumatique.","0 0 160 110",g=>{
-    distrib(g,50,40,{typ:"3",cases:[[["f","b0","h0"],["t","b1"]],[["f","h0","b1"],["t","b0"]]],raccord:1,gauche:"levier",droite:"ressort",labels:{h:["2"],b:["1","3"]}});
-    triangle(g,50+S+S*0.7,40+S+16,"b",false,5);cadenas(g,22,64);}),
+    manometre(g,128,32);L(g,[[128,44],[128,60]]);losange(g,170,60,17);L(g,[[170,43],[170,53]]);L(g,[[187,60],[230,60]]);}),
+  Z(29,"frlSimple","Unité FRL : symbole simplifié","air","PNEU","Représentation compacte de l'ensemble filtre, régulateur, lubrificateur.","0 0 150 90",g=>{L(g,[[10,45],[45,45]]);R(g,45,20,60,50,"sf fond");L(g,[[105,45],[140,45]]);losange(g,62,45,10);L(g,[[62,35],[62,55]],"sf-pil");fleche(g,82,60,82,30,5);L(g,[[95,20],[95,32]]);}),
+  Z(30,"vanne32","Vanne de sectionnement 3/2 cadenassable","air","PNEU","Coupe l'arrivée d'air ET met le circuit aval à l'échappement : c'est l'appareil de consignation pneumatique. Pas de ressort : les crans maintiennent la position choisie.","0 0 160 110",g=>{
+    distrib(g,50,40,{typ:"3",cases:[[["f","b0","h0"],["t","b1"]],[["f","h0","b1"],["t","b0"]]],raccord:1,gauche:"levier",droite:"detente",labels:{h:["2"],b:["1",""]}});
+    triangle(g,50+S+S*0.7,40+S+16,"b",false,5);T(g,50+S+S*0.7+12,40+S+17,"3","sf-t mini");cadenas(g,22,64);}),
   Z(31,"demarreurProg","Démarreur progressif","air","PNEU","Remplit lentement le circuit à la mise en service, puis s'ouvre en grand : évite les mouvements brusques des vérins.","0 0 170 110",g=>{
     cadreMixte(g,20,14,130,86);L(g,[[0,72],[50,72]]);R(g,50,58,28,28,"sf fond");fleche(g,53,72,75,72,4);
     L(g,[[78,72],[170,72]]);L(g,[[50,72],[40,72],[40,30],[110,30],[110,72]]);etrangleur(g,75,19,22);
@@ -195,31 +202,36 @@ const SYM=[
   /* ---- huile ---- */
   Z(32,"pompeFixe","Pompe à cylindrée fixe, un sens","huile","HYD","Transforme l'énergie mécanique en débit d'huile ; le débit est fixé par la vitesse de rotation.","0 0 140 90",g=>{pompe(g,85,50);}),
   Z(33,"pompeVar","Pompe à cylindrée variable","huile","HYD","La cylindrée se règle (flèche) : le débit varie sans changer de vitesse de rotation.","0 0 140 90",g=>{pompe(g,85,50,{variable:true});}),
-  Z(34,"pompeMoteur","Pompe / moteur réversible","huile","HYD","Peut fonctionner en pompe ou en moteur, dans les deux sens de débit.","0 0 140 100",g=>{pompe(g,85,50,{deux:true});}),
+  Z(34,"pompeMoteur","Pompe / moteur réversible","huile","HYD","Peut fonctionner en pompe (triangles vers l'extérieur) ou en moteur (triangles vers l'intérieur), dans les deux sens de débit.","0 0 140 100",g=>{
+    C(g,85,50,20,"sf fond");L(g,[[85,30],[85,14]]);L(g,[[85,70],[85,86]]);
+    [-1,1].forEach(s=>{const y=k=>50+s*k;Pg(g,[[85,y(20)],[80,y(12)],[90,y(12)]],"sf-plein");Pg(g,[[85,y(2)],[80,y(10)],[90,y(10)]],"sf-plein");});
+    L(g,[[65,48],[45,48]]);L(g,[[65,52],[45,52]]);Pa(g,"M52 38 Q40 50 52 62");tete(g,52,38,-0.8,5);tete(g,52,62,0.8,5);}),
   Z(35,"motopompe","Groupe motopompe","huile","HYD","Moteur électrique et pompe accouplés : le cœur de la centrale hydraulique.","0 0 170 90",g=>{moteurElec(g,40,50);L(g,[[55,48],[95,48]]);L(g,[[55,52],[95,52]]);pompe(g,110,50,{arbre:false});}),
   Z(36,"crepine","Crépine d'aspiration","huile","HYD","Filtre grossier immergé à l'entrée d'aspiration de la pompe, sous le niveau d'huile.","0 0 140 100",g=>{reservoir(g,40,40,60,40);L(g,[[70,8],[70,52]]);losange(g,70,64,11);L(g,[[70,53],[70,75]],"sf-pil");}),
-  Z(37,"filtreColmat","Filtre avec indicateur de colmatage","huile","HYD","Un indicateur signale l'encrassement de l'élément : on le remplace avant qu'il ne bloque.","0 0 150 100",g=>{L(g,[[10,50],[50,50]]);losange(g,70,50,20);L(g,[[70,30],[70,70]],"sf-pil");L(g,[[90,50],[140,50]]);C(g,115,25,9,"sf fond");fleche(g,110,30,120,20,4);L(g,[[115,34],[115,50]]);}),
-  Z(38,"filtreBypass","Filtre avec clapet de dérivation","huile","HYD","Si le filtre se colmate, le clapet by-pass s'ouvre : l'huile passe non filtrée, mais le circuit est protégé.","0 0 150 110",g=>{L(g,[[10,60],[50,60]]);losange(g,75,60,20);L(g,[[75,40],[75,80]],"sf-pil");L(g,[[95,60],[140,60]]);L(g,[[35,60],[35,22],[115,22],[115,60]]);clapet(g,75,22,"h",true);}),
-  Z(39,"echangeur","Refroidisseur / échangeur","huile","HYD","Évacue la chaleur de l'huile (eau ou air) : une huile trop chaude perd sa viscosité et use le circuit.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[70,25],[70,65]]);triangle(g,70,18,"h",true,5);triangle(g,70,72,"b",true,5);}),
-  Z(40,"rechauffeur","Réchauffeur","huile","HYD","Chauffe l'huile au démarrage par temps froid. Flèches vers l'intérieur : apport de chaleur.","0 0 140 90",g=>{L(g,[[15,45],[50,45]]);losange(g,70,45,20);L(g,[[90,45],[125,45]]);L(g,[[70,8],[70,82]]);triangle(g,70,16,"b",true,5);triangle(g,70,74,"h",true,5);}),
-  Z(41,"niveau","Indicateur de niveau","huile","HYD","Permet de contrôler le niveau d'huile dans le réservoir sans l'ouvrir.","0 0 140 100",g=>{reservoir(g,30,30,70,50);L(g,[[34,52],[96,52]],"sf-drain");R(g,108,36,12,40,"sf fond");L(g,[[100,44],[108,44]]);L(g,[[100,72],[108,72]]);L(g,[[110,52],[118,52]]);}),
+  Z(37,"filtreColmat","Filtre avec indicateur de colmatage","huile","HYD","Un indicateur signale l'encrassement de l'élément : on le remplace avant qu'il ne bloque.","0 0 150 100",g=>{L(g,[[10,55],[50,55]]);losange(g,70,55,20);L(g,[[70,35],[70,75]],"sf-pil");L(g,[[90,55],[140,55]]);C(g,70,26,9,"sf fond");L(g,[[63.6,19.6],[76.4,32.4]]);L(g,[[76.4,19.6],[63.6,32.4]]);}),
+  Z(38,"filtreBypass","Filtre avec clapet de dérivation","huile","HYD","Si le filtre se colmate, le clapet by-pass s'ouvre : l'huile passe non filtrée, mais le circuit est protégé.","0 0 150 110",g=>{L(g,[[10,60],[55,60]]);losange(g,75,60,20);L(g,[[75,40],[75,80]],"sf-pil");L(g,[[95,60],[140,60]]);L(g,[[35,60],[35,22],[115,22],[115,60]]);C(g,35,60,2.5,"sf-plein");C(g,115,60,2.5,"sf-plein");clapet(g,68,22,"d",true);}),
+  Z(39,"echangeur","Refroidisseur / échangeur","huile","HYD","Évacue la chaleur de l'huile (eau ou air) : une huile trop chaude perd sa viscosité et use le circuit.","0 0 140 90",g=>{losange(g,70,45,20);L(g,[[15,45],[125,45]]);fleche(g,70,45,70,25,7);fleche(g,70,45,70,65,7);}),
+  Z(40,"rechauffeur","Réchauffeur","huile","HYD","Chauffe l'huile au démarrage par temps froid. Flèches vers l'intérieur : apport de chaleur.","0 0 140 90",g=>{losange(g,70,45,20);L(g,[[15,45],[125,45]]);fleche(g,70,25,70,44,7);fleche(g,70,65,70,46,7);}),
+  Z(41,"niveau","Indicateur de niveau","huile","HYD","Permet de contrôler le niveau d'huile dans le réservoir sans l'ouvrir.","0 0 140 100",g=>{reservoir(g,30,30,70,50);L(g,[[34,52],[96,52]],"sf-drain");L(g,[[100,52],[108,52]]);C(g,118,52,10,"sf fond");L(g,[[108,52],[128,52]]);}),
   Z(42,"reniflard","Reniflard (bouchon filtre à air)","huile","HYD","Laisse respirer le réservoir quand le niveau varie, en filtrant l'air entrant.","0 0 140 100",g=>{reservoir(g,30,50,80,40);L(g,[[70,50],[70,38]]);losange(g,70,26,11);L(g,[[70,15],[70,37]],"sf-pil");}),
-  Z(43,"accumulateur","Accumulateur à vessie","huile","HYD","Stocke de l'énergie hydraulique grâce à un gaz (azote) comprimé dans une vessie. Il reste sous pression moteur arrêté : à décharger avant toute intervention.","0 0 140 110",g=>{R(g,52,14,36,64,"sf fond",18);L(g,[[52,46],[88,46]]);Pg(g,[[70,40],[65,30],[75,30]],"sf-plein");L(g,[[70,78],[70,100]]);}),
-  Z(44,"blocSecu","Bloc de sécurité d'accumulateur","huile","HYD","Regroupe la vanne d'isolement (cadenassable), la vanne de décharge vers le réservoir et un limiteur de pression : indispensable pour consigner un accumulateur.","0 0 220 150",g=>{
-    cadreMixte(g,30,10,170,126);R(g,170,20,24,42,"sf fond",12);L(g,[[170,40],[194,40]]);L(g,[[182,62],[182,74]]);
-    L(g,[[0,74],[95,74]]);R(g,95,62,24,24,"sf fond");fleche(g,98,74,116,74,4);L(g,[[119,74],[182,74]]);commande(g,107,62,-1,"levier");cadenas(g,107,40);
-    L(g,[[60,74],[60,76]]);distrib(g,45,86,{typ:"2",cases:[[["t","b0"],["t","h0"]]],raccord:0,gauche:"manuel"});reservoir(g,48,128,24,8);
-    L(g,[[150,74],[150,92]]);R(g,140,92,20,20,"sf fond");fleche(g,143,106,157,106,4);ressortV(g,150,92,-1,8);L(g,[[150,112],[150,126]]);reservoir(g,138,126,24,6);}),
+  Z(43,"accumulateur","Accumulateur à vessie","huile","HYD","Stocke de l'énergie hydraulique grâce à un gaz (azote) comprimé dans une vessie : triangle vide, côté gaz. Il reste sous pression moteur arrêté : à décharger avant toute intervention.","0 0 140 110",g=>{R(g,52,14,36,64,"sf fond",18);L(g,[[52,46],[88,46]]);Pg(g,[[70,45],[64,35],[76,35]],"sf fond");L(g,[[70,78],[70,100]]);}),
+  Z(44,"blocSecu","Bloc de sécurité d'accumulateur","huile","HYD","Regroupe la vanne d'isolement (cadenassable), un limiteur de pression et la vanne de décharge vers le réservoir. Le limiteur et la décharge sont du côté de l'accumulateur : ils restent efficaces quand la vanne d'isolement est fermée. Triangles noirs : vanne fermée.","0 0 230 150",g=>{
+    cadreMixte(g,22,8,186,130);L(g,[[0,74],[185,74]]);robinet(g,60,74,false,false);cadenas(g,60,40);
+    R(g,173,14,24,44,"sf fond",12);L(g,[[173,38],[197,38]]);Pg(g,[[185,37],[180,29],[190,29]],"sf fond");L(g,[[185,58],[185,74]]);
+    C(g,104,74,2.5,"sf-plein");L(g,[[104,74],[104,90]]);R(g,93,90,22,22,"sf fond");fleche(g,99,92,99,110,5);ressort(g,115,101,1,14);reglable(g,122,101,8);
+    L(g,[[104,82],[84,82],[84,101],[93,101]],"sf-pil");L(g,[[104,112],[104,128]]);reservoir(g,92,122,24,9);
+    C(g,155,74,2.5,"sf-plein");L(g,[[155,74],[155,88]]);robinet(g,155,98,true,true);L(g,[[155,108],[155,128]]);reservoir(g,143,122,24,9);}),
   /* ---- mesure ---- */
   Z(45,"manometre","Manomètre","mesure","Commun","Mesure la pression relative en un point du circuit. Avant une intervention, il doit indiquer 0.","0 0 140 80",g=>{rond(g,70,30,14);fleche(g,62,38,78,22,5);L(g,[[70,44],[70,70]]);}),
   Z(46,"manoDiff","Manomètre différentiel","mesure","Commun","Mesure l'écart de pression entre deux points, par exemple de part et d'autre d'un filtre pour suivre son colmatage.","0 0 140 90",g=>{rond(g,70,34,14);fleche(g,62,42,78,26,5);L(g,[[60,44],[50,60],[50,80]]);L(g,[[80,44],[90,60],[90,80]]);}),
-  Z(47,"pressostat","Pressostat","mesure","Commun","Ouvre ou ferme un contact électrique quand la pression atteint le seuil réglé.","0 0 150 100",g=>{R(g,50,30,34,34,"sf fond");L(g,[[67,64],[67,90]],"sf-pil");ressortV(g,67,30,-1,12);reglable(g,67,22,8);L(g,[[56,47],[66,47]]);L(g,[[66,47],[76,40]]);L(g,[[76,47],[84,47]]);L(g,[[84,47],[110,47]]);L(g,[[110,47],[110,40]]);L(g,[[110,40],[122,40]]);}),
-  Z(48,"debitmetre","Débitmètre","mesure","Commun","Mesure le débit traversant la conduite (débit qui fixe la vitesse des actionneurs).","0 0 140 80",g=>{L(g,[[15,40],[56,40]]);rond(g,70,40,14);L(g,[[84,40],[125,40]]);L(g,[[70,28],[70,52]]);Pg(g,[[70,30],[66,38],[74,38]],"sf-plein");}),
+  Z(47,"pressostat","Pressostat","mesure","Commun","Ouvre ou ferme un contact électrique quand la pression atteint le seuil réglé par le ressort. Triangle vide : signal pneumatique ; il est plein en hydraulique.","0 0 150 100",g=>{L(g,[[18,48],[50,48]],"sf-pil");R(g,50,30,38,38,"sf fond");L(g,[[50,68],[88,30]]);Pg(g,[[50,42],[50,54],[60,48]],"sf fond");
+    L(g,[[80,42],[80,48]]);C(g,80,48,1.8,"sf-plein");L(g,[[72,48],[80,58]]);C(g,80,58,1.8,"sf-plein");L(g,[[80,58],[80,64]]);ressort(g,88,50,1,22);reglable(g,99,50,12);}),
+  Z(48,"debitmetre","Débitmètre","mesure","Commun","Mesure le débit traversant la conduite (débit qui fixe la vitesse des actionneurs).","0 0 140 80",g=>{L(g,[[15,40],[56,40]]);rond(g,70,40,14);L(g,[[84,40],[125,40]]);Pa(g,"M59.5 31 Q70 42 80.5 31");Pa(g,"M59.5 49 Q70 38 80.5 49");}),
   Z(49,"thermometre","Thermomètre","mesure","HYD","Mesure la température de l'huile (en service courant, autour de 40 à 60 °C).","0 0 140 80",g=>{rond(g,70,32,14);L(g,[[70,22],[70,38]]);C(g,70,40,3,"sf-plein");L(g,[[70,46],[70,70]]);}),
   /* ---- distributeurs ---- */
-  Z(50,"d22","Distributeur 2/2 NF et NO","distrib","Commun","Deux orifices, deux positions : il ouvre ou ferme le passage. NF : fermé au repos ; NO : ouvert au repos.","0 0 200 90",g=>{
-    distrib(g,24,30,{typ:"2",cases:[[["f","b0","h0"]],[["t","b0"],["t","h0"]]],raccord:1,gauche:"bouton",droite:"ressort"});T(g,54,80,"NF","sf-t mini");
-    distrib(g,124,30,{typ:"2",cases:[[["t","b0"],["t","h0"]],[["f","b0","h0"]]],raccord:1,gauche:"bouton",droite:"ressort"});T(g,154,80,"NO","sf-t mini");}),
+  Z(50,"d22","Distributeur 2/2 NF et NO","distrib","Commun","Deux orifices, deux positions : il ouvre ou ferme le passage. NF : fermé au repos ; NO : ouvert au repos.","0 0 240 90",g=>{
+    distrib(g,24,30,{typ:"2",cases:[[["f","b0","h0"]],[["t","b0"],["t","h0"]]],raccord:1,gauche:"bouton",droite:"ressort"});T(g,56,80,"NF","sf-t mini");
+    distrib(g,150,30,{typ:"2",cases:[[["t","b0"],["t","h0"]],[["f","b0","h0"]]],raccord:1,gauche:"bouton",droite:"ressort"});T(g,182,80,"NO","sf-t mini");}),
   Z(51,"d32","Distributeur 3/2 NF et NO","distrib","PNEU","Trois orifices (1 alimentation, 2 utilisation, 3 échappement), deux positions. Commande un vérin simple effet.","0 0 220 104",g=>{
     distrib(g,24,34,{typ:"3",cases:[[["f","b0","h0"],["t","b1"]],[["f","h0","b1"],["t","b0"]]],raccord:1,gauche:"bouton",droite:"ressort",labels:{h:["2"],b:["1","3"]}});T(g,40,92,"NF","sf-t mini");
     distrib(g,134,34,{typ:"3",cases:[[["f","h0","b1"],["t","b0"]],[["f","b0","h0"],["t","b1"]]],raccord:1,gauche:"bouton",droite:"ressort",labels:{h:["2"],b:["1","3"]}});T(g,150,92,"NO","sf-t mini");}),
@@ -266,23 +278,24 @@ const SYM=[
         else if(t==="electroHyd"){commande(g,70,40,-1,"electroHyd");commande(g,100,40,1,"piloteHyd");}
         else commande(g,70,40,-1,t);})),
   /* ---- clapets ---- */
-  Z(77,"clapet","Clapet anti-retour (sans et avec ressort)","clapet","Commun","Laisse passer le fluide dans un seul sens. Avec ressort, il faut une pression d'ouverture (tarage) pour qu'il s'ouvre.","0 0 160 80",g=>{L(g,[[10,40],[70,40]]);clapet(g,40,40,"h");L(g,[[90,40],[150,40]]);clapet(g,125,40,"h",true);}),
-  Z(78,"clapetPilote","Clapet anti-retour piloté","clapet","HYD","Bloque le retour d'huile (maintien de charge) ; la pression de pilotage X l'ouvre pour autoriser la descente.","0 0 140 110",g=>{R(g,50,25,40,54,"sf-cadre");L(g,[[70,8],[70,98]]);clapet(g,70,52,"v");L(g,[[110,58],[78,58]],"sf-pil");T(g,118,58,"X","sf-t mini","start");}),
-  Z(79,"doubleClapet","Double clapet anti-retour piloté","clapet","HYD","Deux clapets pilotés en croix : le vérin est verrouillé dans les deux sens et ne bouge que si l'on alimente l'une des chambres.","0 0 160 120",g=>{cadreMixte(g,20,26,120,62);L(g,[[50,8],[50,110]]);L(g,[[110,8],[110,110]]);clapet(g,50,58,"v");clapet(g,110,58,"v");L(g,[[50,96],[100,64]],"sf-pil");L(g,[[110,96],[60,64]],"sf-pil");}),
-  Z(80,"ou","Sélecteur de circuit (fonction OU)","clapet","PNEU","La sortie est alimentée par l'une OU l'autre entrée ; la bille obture l'entrée non alimentée.","0 0 160 90",g=>{R(g,45,30,70,28,"sf fond");L(g,[[10,44],[45,44]]);L(g,[[115,44],[150,44]]);L(g,[[80,30],[80,10]]);C(g,80,46,6,"sf fond");L(g,[[52,36],[58,44],[52,52]]);L(g,[[108,36],[102,44],[108,52]]);T(g,20,64,"1","sf-t mini");T(g,140,64,"1","sf-t mini");T(g,90,10,"2","sf-t mini","start");}),
-  Z(81,"et","Cellule ET (deux pressions)","clapet","PNEU","La sortie n'est alimentée que si les DEUX entrées sont sous pression : commande bimanuelle simple.","0 0 160 90",g=>{R(g,45,30,70,28,"sf fond");L(g,[[10,44],[45,44]]);L(g,[[115,44],[150,44]]);L(g,[[80,30],[80,10]]);R(g,66,38,28,12,"sf fond");L(g,[[52,38],[60,44],[52,50]]);L(g,[[108,38],[100,44],[108,50]]);}),
-  Z(82,"echRapide","Soupape d'échappement rapide","clapet","PNEU","Montée près du vérin : l'air de la chambre s'échappe directement sur place, sans revenir au distributeur. Le vérin va plus vite.","0 0 150 110",g=>{R(g,45,34,60,30,"sf fond");L(g,[[10,49],[45,49]]);L(g,[[75,34],[75,10]]);C(g,75,52,6,"sf fond");L(g,[[75,64],[75,84]]);triangle(g,75,92,"b",false,6);}),
+  Z(77,"clapet","Clapet anti-retour (sans et avec ressort)","clapet","Commun","Laisse passer le fluide dans un seul sens, ici de gauche à droite : le fluide décolle la bille de son siège. Dans l'autre sens, la bille est plaquée et bloque. Avec ressort, il faut une pression d'ouverture (tarage).","0 0 160 80",g=>{L(g,[[10,40],[70,40]]);clapet(g,40,40,"d");L(g,[[90,40],[150,40]]);clapet(g,115,40,"d",true);}),
+  Z(78,"clapetPilote","Clapet anti-retour piloté","clapet","HYD","Bloque le retour d'huile (maintien de charge) ; la pression de pilotage X l'ouvre pour autoriser la descente.","0 0 140 110",g=>{R(g,50,25,40,54,"sf-cadre");L(g,[[70,8],[70,98]]);clapet(g,70,48,"h");L(g,[[112,66],[80,66],[72,57]],"sf-pil");T(g,118,66,"X","sf-t mini","start");}),
+  Z(79,"doubleClapet","Double clapet anti-retour piloté","clapet","HYD","Deux clapets pilotés en croix : le vérin est verrouillé dans les deux sens et ne bouge que si l'on alimente l'une des chambres.","0 0 160 120",g=>{cadreMixte(g,20,26,120,68);L(g,[[50,8],[50,112]]);L(g,[[110,8],[110,112]]);clapet(g,50,46,"h");clapet(g,110,46,"h");
+    C(g,50,84,2.5,"sf-plein");C(g,110,84,2.5,"sf-plein");L(g,[[50,84],[94,70],[107,54]],"sf-pil");L(g,[[110,84],[66,70],[53,54]],"sf-pil");}),
+  Z(80,"ou","Sélecteur de circuit (fonction OU)","clapet","PNEU","La sortie est alimentée par l'une OU l'autre entrée ; la bille obture l'entrée non alimentée.","0 0 160 90",g=>{R(g,45,30,70,28,"sf fond");L(g,[[10,44],[150,44]]);L(g,[[80,44],[80,10]]);clapet(g,52,44,"d");L(g,[[106,35],[115,44],[106,53]]);C(g,80,44,2,"sf-plein");T(g,20,60,"1","sf-t mini");T(g,140,60,"1","sf-t mini");T(g,88,12,"2","sf-t mini","start");}),
+  Z(81,"et","Cellule ET (deux pressions)","clapet","PNEU","La sortie n'est alimentée que si les DEUX entrées sont sous pression : commande bimanuelle simple.","0 0 160 90",g=>{R(g,45,30,70,28,"sf fond");L(g,[[10,44],[150,44]]);L(g,[[80,44],[80,10]]);clapet(g,52,44,"d");clapet(g,108,44,"g");C(g,80,44,2,"sf-plein");T(g,20,60,"1","sf-t mini");T(g,140,60,"1","sf-t mini");T(g,88,12,"2","sf-t mini","start");}),
+  Z(82,"echRapide","Soupape d'échappement rapide","clapet","PNEU","Montée près du vérin : l'air de la chambre s'échappe directement sur place, sans revenir au distributeur. Le vérin va plus vite.","0 0 160 90",g=>{R(g,45,34,60,30,"sf fond");L(g,[[10,49],[122,49]]);L(g,[[75,49],[75,8]]);clapet(g,52,49,"d");L(g,[[96,40],[105,49],[96,58]]);C(g,75,49,2,"sf-plein");L(g,[[75,32],[88,18],[116,18],[116,42],[105,42]],"sf-pil");triangle(g,128,49,"d",false,7);T(g,20,64,"1","sf-t mini");T(g,68,12,"2","sf-t mini","end");T(g,128,66,"3","sf-t mini");}),
   Z(83,"bloqueur","Bloqueur","clapet","Commun","Distributeur 2/2 piloté placé sur l'orifice d'un vérin : sans pression de pilotage, il bloque le vérin en position.","0 0 160 90",g=>{distrib(g,50,28,{typ:"2",cases:[[["f","b0","h0"]],[["t","b0"],["t","h0"]]],raccord:1,gauche:"pilote",droite:"ressort"});}),
   /* ---- pression ---- */
   Z(84,"limiteur","Limiteur de pression (soupape de sûreté)","pression","Commun","Normalement fermé : s'ouvre vers le réservoir (ou l'atmosphère) quand la pression d'entrée dépasse le tarage du ressort. Protège le circuit.","0 0 150 110",g=>{valvePression(g,58,40,{no:false,pilEntree:true});}),
   Z(85,"limiteurPilote","Limiteur de pression piloté","pression","HYD","Pour les forts débits : un petit étage pilote taré commande l'ouverture de l'étage principal. Plus précis, moins de surpression.","0 0 180 120",g=>{cadreMixte(g,38,8,110,98);valvePression(g,62,48,{no:false,pilEntree:true,drain:true});R(g,112,18,22,18,"sf fond");fleche(g,115,30,131,30,4);ressortV(g,123,18,-1,7);}),
   Z(86,"reducteur","Réducteur de pression","pression","HYD","Normalement ouvert : maintient une pression aval plus basse et réglable, mesurée en sortie. Le drain évacue la fuite du pilotage.","0 0 150 110",g=>{valvePression(g,58,40,{no:true,pilEntree:false,drain:true});}),
   Z(87,"sequenceur","Séquenceur de pression","pression","HYD","S'ouvre vers un second circuit quand la pression amont atteint le tarage : « serrer d'abord, puis poinçonner ».","0 0 150 110",g=>{valvePression(g,58,40,{no:false,pilEntree:true,drain:true});T(g,118,100,"vers circuit 2","sf-t mini");}),
-  Z(88,"contreBalance","Clapet de maintien (contre-balance)","pression","HYD","Retient une charge motrice : la descente ne se fait que sous une pression de pilotage ; le clapet en parallèle laisse remonter librement.","0 0 170 130",g=>{cadreMixte(g,28,12,124,110);valvePression(g,62,44,{no:false,pilEntree:true});L(g,[[48,61],[48,104],[110,104],[110,61]]);clapet(g,80,104,"h");}),
+  Z(88,"contreBalance","Clapet de maintien (contre-balance)","pression","HYD","Retient une charge motrice : la descente ne se fait que sous une pression de pilotage ; le clapet en parallèle laisse remonter librement.","0 0 170 130",g=>{cadreMixte(g,28,12,124,110);valvePression(g,62,44,{no:false,pilEntree:true});L(g,[[48,61],[48,104],[110,104],[110,61]]);C(g,48,61,2.5,"sf-plein");C(g,110,61,2.5,"sf-plein");clapet(g,80,104,"g");}),
   /* ---- débit ---- */
   Z(89,"etrFixe","Étrangleur fixe","debit","Commun","Restriction fixe : le débit dépend de la différence de pression de part et d'autre.","0 0 140 90",g=>{L(g,[[70,8],[70,34]]);etrangleur(g,70,34,22);L(g,[[70,56],[70,82]]);}),
   Z(90,"etrReg","Étrangleur réglable","debit","Commun","Restriction réglable : règle la vitesse d'un actionneur, dans les deux sens de passage.","0 0 140 90",g=>{L(g,[[70,8],[70,34]]);etrangleur(g,70,34,22);L(g,[[70,56],[70,82]]);reglable(g,70,45,15);}),
-  Z(91,"reducDebit","Réducteur de débit unidirectionnel","debit","Commun","Étrangleur réglable et clapet en parallèle : freine dans un sens, laisse passer librement dans l'autre. Monté à l'échappement du vérin.","0 0 150 100",g=>{R(g,40,16,70,68,"sf-cadre");L(g,[[60,4],[60,96]]);etrangleur(g,60,38,22);reglable(g,60,49,14);L(g,[[60,26],[90,26],[90,74],[60,74]]);clapet(g,90,50,"v");}),
+  Z(91,"reducDebit","Réducteur de débit unidirectionnel","debit","Commun","Étrangleur réglable et clapet en parallèle : freine dans un sens (ici vers le bas), laisse passer librement dans l'autre. Monté à l'échappement du vérin.","0 0 150 100",g=>{R(g,40,16,70,68,"sf-cadre");L(g,[[60,4],[60,96]]);etrangleur(g,60,38,22);reglable(g,60,49,14);L(g,[[60,26],[90,26],[90,74],[60,74]]);clapet(g,90,50,"h");}),
   Z(92,"regulCompense","Régulateur de débit 2 voies compensé","debit","HYD","Maintient un débit constant même si la charge varie : la vitesse du vérin ne dépend plus de l'effort.","0 0 140 100",g=>{R(g,40,22,60,56,"sf fond");L(g,[[70,8],[70,22]]);L(g,[[70,78],[70,92]]);etrangleur(g,58,39,22);reglable(g,58,50,13);fleche(g,86,70,86,32,5);L(g,[[58,22],[58,39]]);L(g,[[58,61],[58,78]]);}),
   Z(93,"diviseur","Diviseur de débit","debit","HYD","Partage un débit d'entrée en deux débits égaux (ou dans un rapport fixé), pour synchroniser deux vérins.","0 0 150 100",g=>{R(g,30,26,90,44,"sf fond");L(g,[[75,70],[75,94]]);L(g,[[50,26],[50,6]]);L(g,[[100,26],[100,6]]);etrangleur(g,50,36,18);etrangleur(g,100,36,18);L(g,[[50,54],[50,60],[100,60],[100,54]]);L(g,[[75,60],[75,70]]);}),
   /* ---- actionneurs ---- */
@@ -294,8 +307,10 @@ const SYM=[
   Z(99,"vdeAimant","Vérin à piston magnétique","action","PNEU","Un aimant sur le piston permet de détecter sa position à travers le tube (détecteurs ILS ou électroniques).","0 0 160 80",g=>{verin(g,30,20,{aimant:true});}),
   Z(100,"sansTige","Vérin sans tige","action","PNEU","Le chariot se déplace le long du tube : grande course pour un faible encombrement.","0 0 170 80",g=>{R(g,20,28,130,22,"sf fond");R(g,70,30,6,18,"sf-plein");R(g,58,14,30,10,"sf fond");L(g,[[73,24],[73,30]]);L(g,[[30,50],[30,64]]);L(g,[[140,50],[140,64]]);}),
   Z(101,"telescopique","Vérin télescopique","action","HYD","Plusieurs tiges emboîtées : très grande course pour un vérin court rentré (bennes basculantes).","0 0 170 80",g=>{R(g,20,20,70,34,"sf fond");R(g,40,25,64,24,"sf fond");R(g,60,30,74,14,"sf fond");L(g,[[134,37],[154,37]]);L(g,[[30,54],[30,68]]);}),
-  Z(102,"tandem","Vérin tandem","action","HYD","Deux pistons sur une même tige : la force est presque doublée pour un même diamètre.","0 0 170 80",g=>{verin(g,30,20,{w:100,tandem:true});L(g,[[75,46],[75,58]]);L(g,[[90,46],[90,58]]);}),
-  Z(103,"semiRotatif","Actionneur semi-rotatif","action","Commun","Produit une rotation limitée (90°, 180°…) : manœuvre de vannes quart de tour.","0 0 140 90",g=>{Pa(g,"M40 66 A30 30 0 0 1 100 66");Pa(g,"M48 66 A22 22 0 0 1 92 66");L(g,[[40,66],[48,66]]);L(g,[[92,66],[100,66]]);Pa(g,"M34 30 A40 40 0 0 1 106 30");tete(g,106,30,0.75,6);tete(g,34,30,2.39,6);L(g,[[52,66],[52,84]]);L(g,[[88,66],[88,84]]);}),
+  Z(102,"tandem","Vérin tandem","action","HYD","Deux pistons sur une même tige, chacun dans sa chambre : la force est presque doublée pour un même diamètre.","0 0 170 80",g=>{R(g,30,20,100,26,"sf fond");L(g,[[80,20],[80,30]]);L(g,[[80,36],[80,46]]);R(g,46,22,5,22,"sf-plein");R(g,96,22,5,22,"sf-plein");
+    L(g,[[51,30],[96,30]]);L(g,[[51,36],[96,36]]);L(g,[[101,30],[152,30]]);L(g,[[101,36],[152,36]]);L(g,[[152,30],[152,36]]);[38,72,88,122].forEach(x=>L(g,[[x,46],[x,58]]));}),
+  Z(103,"semiRotatif","Actionneur semi-rotatif","action","Commun","Produit une rotation limitée (90°, 180°…) : manœuvre de vannes quart de tour.","0 0 140 90",g=>{Pa(g,"M42 62 A28 28 0 0 1 98 62 Z","sf fond");[56,84].forEach(x=>{L(g,[[x,62],[x,82]]);Pg(g,[[x,53],[x-5,62],[x+5,62]],"sf fond");});
+    L(g,[[68,34],[68,12]]);L(g,[[72,34],[72,12]]);Pa(g,"M54 25 Q70 13 86 25");tete(g,86,25,0.68,5);tete(g,54,25,2.46,5);}),
   Z(104,"moteurPneu","Moteur pneumatique un sens et deux sens","action","PNEU","Rotation continue entraînée par l'air. Triangles vides tournés vers l'intérieur : l'énergie entre dans l'appareil.","0 0 180 100",g=>{pompe(g,55,50,{plein:false,moteur:true,arbre:false});L(g,[[70,48],[85,48]]);L(g,[[70,52],[85,52]]);pompe(g,135,50,{plein:false,moteur:true,deux:true,arbre:false});L(g,[[150,48],[165,48]]);L(g,[[150,52],[165,52]]);}),
   Z(105,"moteurHyd","Moteur hydraulique fixe et variable","action","HYD","Rotation continue entraînée par l'huile (treuils, enrouleurs). À droite, cylindrée variable et deux sens.","0 0 180 100",g=>{pompe(g,55,50,{plein:true,moteur:true,arbre:false});L(g,[[70,48],[85,48]]);L(g,[[70,52],[85,52]]);pompe(g,135,50,{plein:true,moteur:true,deux:true,variable:true,arbre:false});L(g,[[150,48],[165,48]]);L(g,[[150,52],[165,52]]);}),
   Z(106,"multiplicateur","Multiplicateur de pression","action","Commun","Un grand piston pneumatique pousse un petit piston hydraulique : la pression est multipliée par le rapport des surfaces.","0 0 170 90",g=>{R(g,20,18,60,46,"sf fond");R(g,80,31,70,20,"sf fond");R(g,60,20,5,42,"sf-plein");L(g,[[65,38],[120,38]]);L(g,[[65,44],[120,44]]);R(g,118,33,5,16,"sf-plein");L(g,[[30,64],[30,78]]);L(g,[[140,51],[140,72]]);}),
@@ -306,8 +321,8 @@ const SYM=[
   Z(110,"ilsVerin","Détecteur magnétique (ILS) sur vérin","capteur","PNEU","Le détecteur, fixé sur le tube, change d'état quand l'aimant du piston passe devant lui.","0 0 190 100",g=>{verin(g,40,46,{aimant:true,course:0.05});losange(g,54,34,7);L(g,[[54,27],[54,14]]);T(g,64,14,"1S1","sf-t mini","start");}),
   Z(111,"capteurFuite","Capteur pneumatique à fuite / à seuil","capteur","PNEU","Un jet d'air s'échappe par une buse : quand un objet l'obstrue, la pression monte et un signal est émis.","0 0 160 100",g=>{L(g,[[20,50],[60,50]]);R(g,60,36,40,28,"sf fond");triangle(g,108,50,"d",false,6);L(g,[[80,64],[80,90]],"sf-pil");T(g,90,88,"signal","sf-t mini","start");Pg(g,[[66,46],[70,50],[66,54]],"sf");}),
   /* ---- consignation ---- */
-  Z(112,"vanne22","Vanne d'isolement 2/2 cadenassable","consig","Commun","Isole un circuit ou un accumulateur ; cadenassée en position fermée lors de la consignation.","0 0 160 100",g=>{distrib(g,55,34,{typ:"2",cases:[[["f","b0","h0"]],[["t","b0"],["t","h0"]]],raccord:1,gauche:"levier",droite:"ressort"});cadenas(g,30,64);}),
-  Z(113,"purge","Vanne de décharge / de purge","consig","Commun","Ouvre le circuit vers le réservoir ou l'atmosphère pour faire tomber la pression avant d'intervenir.","0 0 150 110",g=>{L(g,[[10,24],[76,24]]);L(g,[[76,24],[76,30]]);distrib(g,60,40,{typ:"2",cases:[[["t","b0"],["t","h0"]]],raccord:0,gauche:"manuel"});reservoir(g,63,90,24,8);L(g,[[75,80],[75,96]]);})
+  Z(112,"vanne22","Vanne d'isolement 2/2 cadenassable","consig","Commun","Isole un circuit ou un accumulateur ; cadenassée en position fermée lors de la consignation. Pas de ressort : les crans maintiennent la position choisie.","0 0 160 100",g=>{distrib(g,55,34,{typ:"2",cases:[[["f","b0","h0"]],[["t","b0"],["t","h0"]]],raccord:1,gauche:"levier",droite:"detente"});cadenas(g,30,64);}),
+  Z(113,"purge","Vanne de décharge / de purge","consig","Commun","Ouvre le circuit vers le réservoir ou l'atmosphère pour faire tomber la pression avant d'intervenir.","0 0 150 110",g=>{L(g,[[10,24],[76,24],[76,32]]);distrib(g,28,42,{typ:"2",cases:[[["f","h0","b0"]],[["t","b0"],["t","h0"]]],raccord:1,gauche:"manuel",droite:"detente"});reservoir(g,64,88,24,9);L(g,[[76,82],[76,94]]);})
 ];
 
 /* ---------- planches de repérage (n° 114 à 117) ---------- */
@@ -319,6 +334,9 @@ const PLANCHES=[
 
 /* ======================= interface ======================= */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* symboles au dessin identique ou presque : jamais proposés ensemble dans le jeu */
+const JUMEAUX=[[17,39],[18,19]];
+const jumeau=(a,b)=>JUMEAUX.some(j=>j.includes(a.n)&&j.includes(b.n));
 const melange=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const CORPUS={PNEU:"Pneumatique",HYD:"Hydraulique",Commun:"Commun"};
 function dessiner(s,label){
@@ -339,7 +357,7 @@ function imagier(main){
       <button type="button" class="btn" id="imprimer">Imprimer l'aide-mémoire affiché</button></div>
     <div class="imagier" id="imagier"></div>
     <section id="lotSym" style="margin-top:16px"></section>
-    <p class="astuce" style="margin-top:14px">Dessins réalisés d'après l'ISO 1219-1 ; quelques symboles d'appareils de conditionnement (sécheurs, démarreur progressif) sont simplifiés. Le numéro « n° » renvoie à la liste de production des supports du cours.</p>`;
+    <p class="astuce" style="margin-top:14px">Dessins réalisés d'après l'ISO 1219-1 ; le démarreur progressif est simplifié. Le numéro « n° » renvoie à la liste de production des supports du cours.</p>`;
   const zone=main.querySelector("#imagier");
   function remplir(){
     zone.innerHTML="";
@@ -381,7 +399,7 @@ function jeu(main){
   const total=10;let n=0,bons=0;const serie=melange(SYM).slice(0,total);
   function question(){
     const s=serie[n];
-    const proches=melange(SYM.filter(x=>x.cat===s.cat&&x.id!==s.id)).slice(0,2),autres=melange(SYM.filter(x=>x.cat!==s.cat)).slice(0,3-proches.length);
+    const proches=melange(SYM.filter(x=>x.cat===s.cat&&x.id!==s.id&&!jumeau(x,s))).slice(0,2),autres=melange(SYM.filter(x=>x.cat!==s.cat&&!jumeau(x,s))).slice(0,3-proches.length);
     const options=melange([s,...proches,...autres]);
     main.innerHTML=`<a class="retour" href="#/symboles/fluides">← Imagier fluidique</a>
       <div class="jeu"><div class="progression"><span>Question ${n+1} sur ${total}</span><span class="barre"><i style="width:${n/total*100}%"></i></span></div>

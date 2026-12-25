@@ -4,7 +4,7 @@ Simulateurs de circuits pneumatiques et hydrauliques pour les apprentis du **Bac
 
 Application statique, installable sur tablette et utilisable hors connexion : HTML, CSS et JavaScript natifs, sans framework, sans compte, sans serveur, sans aucune note ni historique. Issue d'Élec TIIN 1.15, dont elle reprend la partie fluidique.
 
-## Contenu de la version 1.0
+## Contenu de la version 1.1
 
 **Circuits** — quatre simulateurs en symboles ISO 1219-1 (repérage des orifices ISO 5599) : vérin simple effet et distributeur 3/2 ; vérin double effet, distributeur 5/2 monostable et réducteurs de débit unidirectionnels (vitesse réglée à l'échappement) ; distributeur 5/2 bistable et effet mémoire ; centrale hydraulique avec limiteur de pression réglable, distributeur 4/3 à centre fermé et clapet anti-retour piloté qui maintient une charge (pression piégée, dérive sans clapet, chute de la charge). Vanne de sectionnement avec mise à l'échappement sur les circuits pneumatiques.
 
@@ -32,7 +32,7 @@ Fluide-TIIN/
 │   └── app.js               navigation, thème, mises à jour
 ├── assets/, icons/          police Lexend (licence OFL), logos, icônes
 ├── tools/version.py         met à jour le numéro de cache avant publication
-└── tests/test_app.py        38 vérifications dans un vrai navigateur
+└── tests/test_app.py        42 vérifications dans un vrai navigateur
 ```
 
 `style.css` et `js/export.js` sont communs avec Élec TIIN : reporter toute modification dans les deux dépôts.
